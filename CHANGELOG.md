@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.9.0] – 2026-12-02
+
+### Look up words in any app
+
+A first version of the lookup over other apps – made for manga, where the
+text is part of the picture:
+
+- **A small button over other apps:** tap it and the screen freezes, the text
+  on it stands out. Tap a word or circle several, and a card shows the
+  translation right there.
+- **Save with one tap**, together with the speech bubble or paragraph the
+  word is in. The card also lets you look up the other words of the text;
+  "More" opens the full sheet.
+- **Comic capitals become readable:** "DON'T LINGER." is shown and saved as
+  "Don't linger."
+- **E-ink mode:** solid frames, no dimming, no animations.
+- The button can be moved, and stays away from the home screen, the lock
+  screen and Verba itself.
+
+Turn it on under Settings → Look up in any app. Verba uses an Android
+accessibility service for this; what it can and can't see is described in
+the README under Privacy.
+
+### Fixed
+
+- Settings → Read the screen now says where the tile is. Before, nothing
+  happened when it had already been added.
+
+### Good to know
+
+- How fast it is on the Poco F6 Pro and the Boox Go 7 is not measured yet.
+- Apps that forbid screenshots (Mihon in incognito mode, banking apps) can't
+  be read.
+
 ## [0.8.0] – 2026-11-25
 
 ### Word of the day
