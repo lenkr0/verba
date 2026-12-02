@@ -6,24 +6,32 @@ package io.github.lenkr0.verba.ocr
  * Classes 1..n are the dictionary's characters, n+1 is a space.
  */
 internal class CtcDecoder(private val dictionary: List<String>) {
-    data class Result(val text: String, val confidence: Float)
+    /** [steps]: per UTF-16 character of [text], the time step (place along the line) it was read at. */
+    data class Result(val text: String, val confidence: Float, val steps: List<Int> = emptyList())
 
-    /** [steps] = [class, probability, class, probability, ...] */
-    fun decode(steps: FloatArray): Result {
+    /** [output] = [class, probability, class, probability, ...] */
+    fun decode(output: FloatArray): Result {
         val text = StringBuilder()
+        val steps = ArrayList<Int>()
         var sum = 0f
         var count = 0
         var last = BLANK
-        for (t in 0..<steps.size / 2) {
-            val cls = steps[2 * t].toInt()
+        for (t in 0..<output.size / 2) {
+            val cls = output[2 * t].toInt()
             if (cls != BLANK && cls != last) {
-                text.append(if (cls - 1 < dictionary.size) dictionary[cls - 1] else " ")
-                sum += steps[2 * t + 1]
+                val char = if (cls - 1 < dictionary.size) dictionary[cls - 1] else " "
+                text.append(char)
+                repeat(char.length) { steps += t }
+                sum += output[2 * t + 1]
                 count++
             }
             last = cls
         }
-        return Result(text.toString().trim(), if (count == 0) 0f else sum / count)
+        // Trimmed together, so steps stay aligned with the characters
+        val start = text.indexOfFirst { !it.isWhitespace() }
+        if (start < 0) return Result("", if (count == 0) 0f else sum / count)
+        val end = text.indexOfLast { !it.isWhitespace() } + 1
+        return Result(text.substring(start, end), sum / count, steps.subList(start, end).toList())
     }
 
     private companion object {

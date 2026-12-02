@@ -72,6 +72,17 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun lookupButtonStaysWhereItWasPut() {
+        val store = InMemoryStore()
+        assertEquals(ButtonPlace(), SettingsRepository(store).settings.value.lookupButton)
+        SettingsRepository(store).setLookupButton(ButtonPlace(right = false, height = 0.25f))
+        assertEquals(ButtonPlace(right = false, height = 0.25f), SettingsRepository(store).settings.value.lookupButton)
+        // Unreadable values fall back to the default place
+        assertEquals(ButtonPlace(), ButtonPlace.fromStorage("nonsense"))
+        assertEquals(ButtonPlace(), ButtonPlace.fromStorage("left,x"))
+    }
+
+    @Test
     fun suggestionOnlyOnEInkDevicesAndOnlyOnce() {
         val repository = SettingsRepository(InMemoryStore())
         assertFalse(repository.settings.value.shouldSuggestEInk(isEInkDevice = false))

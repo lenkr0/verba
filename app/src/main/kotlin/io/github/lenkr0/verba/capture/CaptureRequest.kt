@@ -8,6 +8,8 @@ data class CaptureRequest(
     val text: String,
     val sourceApp: String? = null,
     val sourceAppLabel: String? = null,
+    /** Where in [text] the word to look up starts, if already chosen. */
+    val wordAt: Int? = null,
 )
 
 object CaptureIntents {

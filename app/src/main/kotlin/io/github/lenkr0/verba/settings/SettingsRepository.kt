@@ -49,6 +49,8 @@ class SettingsRepository(
 
     fun setReviewsPerDay(count: Int) = save(KEY_REVIEWS_PER_DAY to count.coerceIn(0, AppSettings.MAX_PER_DAY).toString())
 
+    fun setLookupButton(place: ButtonPlace) = save(KEY_LOOKUP_BUTTON to place.toStorage())
+
     /** Moves [language] to the front of the recent languages (keeps at most [MAX_RECENT]). */
     fun noteLanguageUsed(language: String) {
         val recent = (listOf(language) + state.value.recentLanguages.filter { it != language }).take(MAX_RECENT)
@@ -68,6 +70,7 @@ class SettingsRepository(
         recentLanguages = store.string(KEY_RECENT_LANGUAGES)?.split(',')?.filter { it.isNotBlank() }.orEmpty(),
         newPerDay = store.string(KEY_NEW_PER_DAY)?.toIntOrNull() ?: AppSettings.DEFAULT_NEW_PER_DAY,
         reviewsPerDay = store.string(KEY_REVIEWS_PER_DAY)?.toIntOrNull() ?: AppSettings.DEFAULT_REVIEWS_PER_DAY,
+        lookupButton = ButtonPlace.fromStorage(store.string(KEY_LOOKUP_BUTTON)),
     )
 
     private companion object {
@@ -78,6 +81,7 @@ class SettingsRepository(
         const val KEY_RECENT_LANGUAGES = "recent_languages"
         const val KEY_NEW_PER_DAY = "new_per_day"
         const val KEY_REVIEWS_PER_DAY = "reviews_per_day"
+        const val KEY_LOOKUP_BUTTON = "lookup_button"
         const val MAX_RECENT = 5
     }
 }

@@ -16,6 +16,9 @@ internal class LineCrop(
 ) {
     companion object {
         const val HEIGHT = 48
+
+        /** Shorter lines are padded to this width (kMinLineWidth in verba_ocr.cpp). */
+        const val MIN_WIDTH = 160
         private const val MAX_WIDTH = 4096
 
         fun of(q: Quad): LineCrop {

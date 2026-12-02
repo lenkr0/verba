@@ -10,6 +10,19 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
 
+    <!-- To hide the lookup button on the home screen and to name the app a
+         word came from -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:name=".VerbaApplication"
         android:allowBackup="true"
@@ -94,6 +107,21 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
+        <!-- The floating lookup button over other apps. Off until the user turns
+             it on in Android's accessibility settings. -->
+        <service
+            android:name=".overlay.LookupService"
+            android:exported="false"
+            android:label="@string/lookup_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/lookup_service" />
+        </service>
+
         <!-- Word of the day on the home screen -->
         <receiver
             android:name=".widget.WordWidget"

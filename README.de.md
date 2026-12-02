@@ -12,8 +12,8 @@ Sprachpaar gleich. Die Wörterbücher funktionieren offline, die App hat
 keine Werbung, kein Tracking und braucht keine Google-Play-Dienste.
 Ein E-Ink-Modus macht sie auf E-Readern wie dem Boox Go 7 angenehm.
 
-> **Stand: frühe Entwicklung.** Verba sammelt Wörter aus jeder App – auch
-> aus Manga-Seiten und Screenshots –, schlägt sie in Offline-Wörterbüchern
+> **Stand: frühe Entwicklung.** Verba übersetzt Wörter in jeder App – auch
+> in Manga-Seiten und anderen Bildern –, schlägt sie in Offline-Wörterbüchern
 > nach, die du in der App lädst, und lässt dich sie mit verteilter
 > Wiederholung lernen. Die Funktionen unten
 > kommen Meilenstein für Meilenstein, siehe
@@ -28,6 +28,11 @@ Schon da:
   Readers schicken. Im Satz das gesuchte Wort antippen – Chinesisch und
   Japanisch werden auch in Wörter zerlegt – und mit Satz, Buch und
   Herkunfts-App speichern.
+- **Wörter über jeder App nachschlagen:** Ein kleiner Knopf schwebt über
+  anderen Apps. Tippe ihn an und dann ein Wort auf dem Bildschirm, oder
+  kreise mehrere ein – im Manga, im Spiel, in jeder App – und eine Karte
+  zeigt sofort die Übersetzung. Ein weiterer Tipp speichert das Wort mit
+  seiner Sprechblase oder seinem Absatz. Erste Fassung, neu in 0.9.
 - **Offline-Wörterbücher pro Sprachpaar**, in der App geladen und danach
   ohne Internet nutzbar: bisher Englisch → Deutsch, Japanisch → Deutsch,
   Japanisch → Englisch und Chinesisch → Englisch, gebaut aus Wiktionary,
@@ -78,7 +83,15 @@ Geplant:
 
 ## Verba benutzen
 
-Verba taucht an drei Stellen auf:
+Am schnellsten geht es mit dem **Übersetzungsknopf** über anderen Apps.
+Schalte ihn unter Einstellungen → In jeder App übersetzen ein; Android
+verlangt, dass du das selbst in den Bedienungshilfen tust. Ist der Schalter
+grau, öffne die App-Info von Verba, tippe auf ⋮ → „Eingeschränkte
+Einstellungen zulassen“ und versuche es noch einmal. Danach: Knopf antippen,
+Wort antippen, fertig. Die Modelle der Texterkennung (11 MB) bietet Verba dir
+beim ersten Mal an.
+
+Außerdem taucht Verba an diesen Stellen auf:
 
 - **Auswahlmenü:** Text markieren und im Menü „Verba“ wählen (oft unter ⋮).
   Das klappt in Apps, die nach Text-Werkzeugen suchen, z. B. Chrome oder
@@ -111,6 +124,14 @@ Abend.
 - **Internetzugriff** wird nur genutzt, wenn du ein Wörterbuch oder die
   Modelle der Texterkennung lädst – aus den Releases dieses Projekts auf
   GitHub, sonst nichts.
+- **Bedienungshilfe**, nur wenn du den Übersetzungsknopf einschaltest. Sie
+  macht ein Bild vom Bildschirm, wenn du den Knopf antippst, zeigt Knopf und
+  Karte und erfährt, welche App vorne ist (um den Knopf auf dem
+  Startbildschirm auszublenden und die Herkunft eines Wortes zu notieren).
+  Das Bild zeigt alles, was in dem Moment auf dem Bildschirm zu sehen ist; es
+  bleibt im Arbeitsspeicher, wird nie gespeichert und verlässt dein Gerät
+  nie. Ohne deinen Tipp sieht Verba nichts vom Bildschirm und liest keine
+  Eingaben mit.
 - **Vordergrunddienst für die Bildschirmaufnahme**, nur für die Kachel
   „Bildschirm lesen“: Nachdem Android dich gefragt hat, läuft er, während
   ein Bild des Bildschirms aufgenommen wird, und hört dann auf. Das Bild
@@ -150,6 +171,7 @@ Kommandozeilen-Tools).
 
 ```
 ./gradlew assembleDebug               # Debug-APK, installiert sich neben dem Release als „Verba Debug“
+./gradlew assemblePreview             # wie das Release, installiert sich aber daneben als „Verba Test“
 ./gradlew testDebugUnitTest           # Unit-Tests
 ./gradlew connectedDebugAndroidTest   # Tests auf Gerät oder Emulator
 ./gradlew lintDebug                   # Android Lint

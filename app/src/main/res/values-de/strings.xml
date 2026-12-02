@@ -215,6 +215,8 @@
     <string name="settings_ocr_delete_body">Die Texterkennung bietet dann wieder an, sie herunterzuladen.</string>
     <string name="settings_ocr_tile">Bildschirm lesen</string>
     <string name="settings_ocr_tile_summary">Füge die Kachel „Bildschirm lesen“ zu den Schnelleinstellungen hinzu: Sie nimmt den Bildschirm einmal auf – Android fragt jedes Mal – und zeigt seinen Text, z. B. in einem Manga.</string>
+    <string name="settings_ocr_tile_added">Die Kachel ist da: Wische oben am Bildschirm nach unten und tippe auf „%1$s“.</string>
+    <string name="settings_ocr_tile_not_added">Die Kachel wurde nicht hinzugefügt. Du kannst „%1$s“ selbst hinzufügen, wenn du die Schnelleinstellungen bearbeitest.</string>
     <string name="tile_read_screen">Bildschirm lesen</string>
     <string name="capture_channel">Bildschirmaufnahme</string>
     <string name="capture_notification">Bildschirm wird gelesen …</string>
@@ -247,4 +249,26 @@
     <string name="widget_empty_title">Noch keine Wörter</string>
     <string name="widget_empty_body">Speichere beim Lesen Wörter – jeden Tag erscheint hier eines davon.</string>
     <string name="widget_preview_translation">verweilen, länger bleiben</string>
+
+    <!-- Lookup over other apps -->
+    <string name="lookup_service_label">Verba-Übersetzung</string>
+    <string name="lookup_service_summary">Ein Knopf über anderen Apps: Tippe ein Wort auf dem Bildschirm an und sieh die Übersetzung</string>
+    <string name="lookup_service_description">Zeigt einen kleinen Knopf über anderen Apps. Tippst du ihn an, macht Verba ein Bild vom Bildschirm und findet den Text darauf. Dann kannst du ein Wort antippen – im Manga, im Spiel, in jeder App – und siehst die Übersetzung.\n\nDas Bild bleibt im Arbeitsspeicher und ist weg, sobald du die Übersetzung schließt. Ohne deinen Tipp sieht Verba nichts vom Bildschirm und liest keine Eingaben mit.</string>
+    <string name="settings_section_lookup">In jeder App übersetzen</string>
+    <string name="settings_lookup">Übersetzungsknopf</string>
+    <string name="settings_lookup_on">An – der Knopf schwebt über anderen Apps</string>
+    <string name="settings_lookup_off">Aus – zum Einschalten antippen</string>
+    <string name="settings_lookup_steps">Ein Knopf über anderen Apps: Tippe ihn an, dann ein Wort auf dem Bildschirm, und du siehst sofort die Übersetzung.\n\nAndroid verlangt, dass du das selbst einschaltest:\n1. Öffne die Bedienungshilfen\n2. Wähle „%1$s“ (oft unter „Heruntergeladene Apps“)\n3. Schalte es ein</string>
+    <string name="settings_lookup_restricted">Der Schalter ist grau? Öffne die App-Info, tippe oben rechts auf die drei Punkte, wähle „Eingeschränkte Einstellungen zulassen“ und versuche es noch einmal.</string>
+    <string name="settings_lookup_open">Einstellungen öffnen</string>
+    <string name="settings_lookup_app_info">App-Info</string>
+    <string name="overlay_button">Wort auf dem Bildschirm übersetzen</string>
+    <string name="overlay_searching">Suche Text…</string>
+    <string name="overlay_hint">Tippe ein Wort an oder kreise mehrere ein</string>
+    <string name="overlay_nothing_found">Kein Text auf dem Bildschirm gefunden</string>
+    <string name="overlay_failed">Die Texterkennung hat nicht funktioniert</string>
+    <string name="overlay_not_found">Nicht im Wörterbuch.</string>
+    <string name="overlay_more">Mehr</string>
+    <string name="overlay_saved">Gespeichert</string>
+    <string name="overlay_add_sentence">Satz hinzufügen</string>
 </resources>

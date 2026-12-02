@@ -4,6 +4,7 @@ import android.app.StatusBarManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.graphics.drawable.Icon as SystemIcon
+import android.provider.Settings
 import android.text.format.Formatter
 import android.content.Context
 import android.content.Intent
@@ -47,6 +48,7 @@ import io.github.lenkr0.verba.backup.Transfers
 import io.github.lenkr0.verba.ocr.OcrModels
 import java.time.LocalDate
 import io.github.lenkr0.verba.ocr.ReadScreenTileService
+import io.github.lenkr0.verba.overlay.LookupService
 import io.github.lenkr0.verba.settings.AppLanguage
 import io.github.lenkr0.verba.settings.AppSettings
 import io.github.lenkr0.verba.settings.SettingsRepository
@@ -81,6 +83,8 @@ fun SettingsScreen(
     var showTargetDialog by rememberSaveable { mutableStateOf(false) }
     var editLimit by rememberSaveable { mutableStateOf<Limit?>(null) }
     var confirmDeleteModels by rememberSaveable { mutableStateOf(false) }
+    var explainLookup by rememberSaveable { mutableStateOf(false) }
+    val lookupOn by LookupService.running.collectAsStateWithLifecycle()
     val modelsInstalled by ocrModels.installed.collectAsStateWithLifecycle()
     val modelProgress by ocrModels.progress.collectAsStateWithLifecycle()
     val modelSize = remember { Formatter.formatShortFileSize(context, OcrModels.PACK.size) }
@@ -150,6 +154,13 @@ fun SettingsScreen(
                 summary = language?.let(AppLanguage::displayName)
                     ?: stringResource(R.string.settings_language_system),
                 onClick = { showLanguageDialog = true },
+            )
+
+            SectionHeader(stringResource(R.string.settings_section_lookup))
+            ClickRow(
+                title = stringResource(R.string.settings_lookup),
+                summary = stringResource(if (lookupOn) R.string.settings_lookup_on else R.string.settings_lookup_off),
+                onClick = { if (lookupOn) openAccessibilitySettings(context) else explainLookup = true },
             )
 
             SectionHeader(stringResource(R.string.settings_section_ocr))
@@ -239,6 +250,30 @@ fun SettingsScreen(
         )
     }
 
+    if (explainLookup) {
+        VerbaAlertDialog(
+            onDismissRequest = { explainLookup = false },
+            title = { Text(stringResource(R.string.settings_section_lookup)) },
+            text = {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(stringResource(R.string.settings_lookup_steps, stringResource(R.string.lookup_service_label)))
+                    Text(stringResource(R.string.settings_lookup_restricted))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { explainLookup = false; openAccessibilitySettings(context) }) {
+                    Text(stringResource(R.string.settings_lookup_open))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { openAppInfo(context) }) { Text(stringResource(R.string.settings_lookup_app_info)) }
+            },
+        )
+    }
+
     if (confirmDeleteModels) {
         VerbaAlertDialog(
             onDismissRequest = { confirmDeleteModels = false },
@@ -277,6 +312,12 @@ fun SettingsScreen(
         )
     }
 }
+
+private fun openAccessibilitySettings(context: Context) =
+    context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+
+private fun openAppInfo(context: Context) =
+    context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()))
 
 private enum class Limit(@StringRes val title: Int, @StringRes val hint: Int) {
     New(R.string.settings_new_per_day, R.string.settings_new_per_day_hint),
@@ -343,7 +384,13 @@ private fun addReadScreenTile(context: Context) {
         context.getString(R.string.tile_read_screen),
         SystemIcon.createWithResource(context, R.drawable.ic_document_scanner),
         context.mainExecutor,
-    ) {}
+    ) { result ->
+        // Android shows nothing when the tile is already there
+        val there = result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ||
+            result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED
+        val message = if (there) R.string.settings_ocr_tile_added else R.string.settings_ocr_tile_not_added
+        Toast.makeText(context, context.getString(message, context.getString(R.string.tile_read_screen)), Toast.LENGTH_LONG).show()
+    }
 }
 
 private fun openUrl(context: Context, url: String) {
