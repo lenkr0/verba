@@ -102,6 +102,7 @@ class OcrPipelineTest {
         val result = decoder.decode(steps)
         assertEquals("aab c", result.text)
         assertNear(0.72f, result.confidence, tolerance = 0.001f)
+        assertEquals(listOf(0, 3, 4, 5, 6), result.steps) // one time step per character
         assertEquals(CtcDecoder.Result("", 0f), decoder.decode(floatArrayOf(0f, 0.9f, 0f, 0.8f)))
     }
 

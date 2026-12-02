@@ -3,18 +3,36 @@ package io.github.lenkr0.verba.ocr
 import kotlin.math.max
 import kotlin.math.min
 
-/** One recognized line (or column of vertical text). */
-data class TextLine(val text: String, val quad: Quad, val confidence: Float) {
+/**
+ * One recognized line (or column of vertical text). [centers] holds, per
+ * UTF-16 character, where it stands on the page; empty if unknown.
+ */
+data class TextLine(
+    val text: String,
+    val quad: Quad,
+    val confidence: Float,
+    val centers: List<Point> = emptyList(),
+) {
     val vertical get() = quad.isVertical
     val bounds get() = Bounds.of(quad)
+
+    /** Height of a horizontal line, width of a column: about the size of a character. */
+    val thickness get() = if (vertical) quad.width else quad.height
 }
 
 /** Lines that belong together – a speech bubble, a paragraph – in reading order. */
 data class TextBlock(val lines: List<TextLine>) {
     val vertical get() = lines.first().vertical
     val bounds get() = lines.map { it.bounds }.reduce(Bounds::union)
-    val text get() = Layout.join(lines.map { it.text })
+    val joined: JoinedText by lazy { Layout.joinLines(lines) }
+    val text get() = joined.text
 }
+
+/** Where one character of a joined text comes from; null for spaces added between lines. */
+data class CharPlace(val line: Int, val center: Point, val size: Float, val vertical: Boolean = false)
+
+/** A block's lines as one text, with the place of every character on the page. */
+class JoinedText(val text: String, val places: List<CharPlace?>)
 
 /**
  * Groups lines into blocks: lines of the same orientation and similar size
@@ -26,36 +44,40 @@ internal object Layout {
     private const val MAX_GAP = 1.0f
     private const val MAX_SIZE_RATIO = 1.8f
 
-    fun blocks(lines: List<TextLine>): List<TextBlock> {
-        val parent = IntArray(lines.size) { it }
+    fun blocks(lines: List<TextLine>): List<TextBlock> =
+        groups(lines.map { it.quad }).map { group -> TextBlock(group.map(lines::get)) }
+
+    /** Indices of the quads that belong together, each group in reading order, top to bottom on the page. */
+    fun groups(quads: List<Quad>): List<List<Int>> {
+        val parent = IntArray(quads.size) { it }
         fun find(i: Int): Int {
             var r = i
             while (parent[r] != r) r = parent[r]
             parent[i] = r
             return r
         }
-        for (i in lines.indices) {
-            for (j in i + 1..<lines.size) {
-                if (belongTogether(lines[i], lines[j])) parent[find(i)] = find(j)
+        for (i in quads.indices) {
+            for (j in i + 1..<quads.size) {
+                if (belongTogether(quads[i], quads[j])) parent[find(i)] = find(j)
             }
         }
-        return lines.indices.groupBy(::find).values
-            .map { group -> TextBlock(ordered(group.map(lines::get))) }
-            .sortedWith(compareBy({ it.bounds.top }, { it.bounds.left }))
+        return quads.indices.groupBy(::find).values
+            .map { ordered(it, quads) }
+            .sortedWith(compareBy({ g -> g.minOf { quads[it].top } }, { g -> g.minOf { quads[it].left } }))
     }
 
-    private fun ordered(lines: List<TextLine>): List<TextLine> =
-        if (lines.first().vertical) {
-            lines.sortedWith(compareBy({ -it.bounds.right }, { it.bounds.top }))
+    private fun ordered(group: List<Int>, quads: List<Quad>): List<Int> =
+        if (quads[group.first()].isVertical) {
+            group.sortedWith(compareBy({ -quads[it].right }, { quads[it].top }))
         } else {
-            lines.sortedWith(compareBy({ it.bounds.top }, { it.bounds.left }))
+            group.sortedWith(compareBy({ quads[it].top }, { quads[it].left }))
         }
 
-    private fun belongTogether(a: TextLine, b: TextLine): Boolean {
-        if (a.vertical != b.vertical) return false
-        val ab = a.bounds
-        val bb = b.bounds
-        return if (a.vertical) {
+    private fun belongTogether(a: Quad, b: Quad): Boolean {
+        if (a.isVertical != b.isVertical) return false
+        val ab = Bounds.of(a)
+        val bb = Bounds.of(b)
+        return if (a.isVertical) {
             // Columns side by side: their size is their width
             val size = min(ab.width, bb.width)
             sizeRatio(ab.width, bb.width) && overlap(ab.top, ab.bottom, bb.top, bb.bottom) &&
@@ -73,31 +95,48 @@ internal object Layout {
 
     private fun gap(a0: Float, a1: Float, b0: Float, b1: Float) = max(0f, max(a0, b0) - min(a1, b1))
 
+    fun join(lines: List<String>): String = join(lines.map { it to null }).text
+
+    fun joinLines(lines: List<TextLine>): JoinedText = join(
+        lines.mapIndexed { index, line ->
+            val places = line.centers.takeIf { it.size == line.text.length }
+                ?.map { CharPlace(index, it, line.thickness, line.vertical) }
+            line.text to places
+        },
+    )
+
     /**
      * Joins lines into one text: with a space between words of space-separated
      * scripts, without for Chinese and Japanese; a word broken with a hyphen
      * at the end of a line is joined again.
      */
-    fun join(lines: List<String>): String {
+    private fun join(lines: List<Pair<String, List<CharPlace>?>>): JoinedText {
         val out = StringBuilder()
-        for (line in lines.map { it.trim() }.filter { it.isNotEmpty() }) {
-            if (out.isEmpty()) {
-                out.append(line)
-                continue
-            }
-            val last = out.last()
-            val next = line.first()
-            when {
-                last == '-' && out.length >= 2 && out[out.length - 2].isLetter() && next.isLowerCase() -> {
+        val places = ArrayList<CharPlace?>()
+        for ((raw, rawPlaces) in lines) {
+            val start = raw.indexOfFirst { !it.isWhitespace() }
+            if (start < 0) continue
+            val end = raw.indexOfLast { !it.isWhitespace() } + 1
+            val line = raw.substring(start, end)
+            if (out.isNotEmpty()) {
+                val last = out.last()
+                val next = line.first()
+                if (last == '-' && out.length >= 2 && out[out.length - 2].isLetter() && next.isLetter() && sameCase(out[out.length - 2], next)) {
                     out.setLength(out.length - 1)
-                    out.append(line)
+                    places.removeAt(places.lastIndex)
+                } else if (spaced(last) && spaced(next)) {
+                    out.append(' ')
+                    places += null
                 }
-                spaced(last) && spaced(next) -> out.append(' ').append(line)
-                else -> out.append(line)
             }
+            out.append(line)
+            for (i in start..<end) places += rawPlaces?.get(i)
         }
-        return out.toString()
+        return JoinedText(out.toString(), places)
     }
+
+    /** "con-/tinue" and the all-caps "CON-/TINUE" of comics, but not "Anglo-/Saxon". */
+    private fun sameCase(a: Char, b: Char) = a.isLowerCase() == b.isLowerCase()
 
     /** Characters of scripts that separate words with spaces (Latin, Cyrillic, Greek, digits, punctuation). */
     private fun spaced(c: Char): Boolean {

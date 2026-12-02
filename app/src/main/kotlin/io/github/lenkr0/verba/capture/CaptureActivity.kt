@@ -26,6 +26,9 @@ class CaptureActivity : ComponentActivity() {
     companion object {
         /** Package of the app the text came from, when Verba itself opens the sheet. */
         const val EXTRA_SOURCE_APP = "io.github.lenkr0.verba.SOURCE_APP"
+
+        /** Where in the text the word to look up starts, when Verba itself opens the sheet. */
+        const val EXTRA_WORD_AT = "io.github.lenkr0.verba.WORD_AT"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,7 +47,10 @@ class CaptureActivity : ComponentActivity() {
         val referrerApp = referrer?.takeIf { it.scheme == "android-app" }?.host
         val forwarded = intent.getStringExtra(EXTRA_SOURCE_APP)?.takeIf { referrerApp == packageName }
         val app = CaptureIntents.sourceApp(packageName, callingPackage, forwarded, referrerApp)
-        val request = CaptureRequest(text, app, app?.let(::appLabel))
+        val request = CaptureRequest(
+            text, app, app?.let(::appLabel),
+            wordAt = intent.getIntExtra(EXTRA_WORD_AT, -1).takeIf { it >= 0 },
+        )
         val container = appContainer
 
         setContent {

@@ -12,8 +12,8 @@ dictionaries work offline, it has no ads and no tracking, and it doesn't
 need Google Play services. An E-ink mode makes it comfortable on
 e-readers such as the Boox Go 7.
 
-> **Status: early development.** Verba collects words from any app – also
-> from manga pages and screenshots – looks them up in offline dictionaries you
+> **Status: early development.** Verba translates words in any app – also
+> in manga pages and other pictures – looks them up in offline dictionaries you
 > download in the app and lets you review them with spaced repetition. The
 > features below arrive milestone by milestone, see the
 > [roadmap](../../issues?q=label%3Amilestone).
@@ -28,6 +28,10 @@ Already there:
   lookup. Tap the word you want in the sentence – Chinese and Japanese are
   split into words too – and save it with the sentence, the book and the
   app it came from.
+- **Look up words over any app:** a small button floats over other apps. Tap
+  it, then tap a word on the screen or circle several – in a manga, a game,
+  any app – and a card shows the translation right there. One more tap saves
+  the word with its speech bubble or paragraph. First version, new in 0.9.
 - **Offline dictionaries per language pair**, downloaded in the app and
   then used without internet: English → German, Japanese → German,
   Japanese → English and Chinese → English so far, built from Wiktionary,
@@ -74,7 +78,13 @@ Planned:
 
 ## Using Verba
 
-Verba shows up in three places:
+The quickest way is the **lookup button** over other apps. Turn it on under
+Settings → Look up in any app; Android makes you do that yourself in its
+accessibility settings. If the switch is grayed out, open Verba's app info,
+tap ⋮ → "Allow restricted settings" and try again. Then: tap the button, tap a
+word, done. The text recognition models (11 MB) are offered the first time.
+
+Verba also shows up in these places:
 
 - **Selection menu:** select text, then look for "Verba" in the menu (often
   under ⋮). This works in apps that look for text tools, such as Chrome or
@@ -105,6 +115,13 @@ still counts for the evening.
 - **Internet access** is used only when you download a dictionary or the
   text recognition models – from this project's releases on GitHub, nothing
   else.
+- **Accessibility service**, only if you turn on the lookup button. It takes a
+  picture of the screen when you tap the button, draws the button and the
+  card, and is told which app is in front (to hide the button on the home
+  screen and to note where a word came from). The picture shows everything
+  that is on the screen at that moment; it stays in memory, is never saved and
+  never leaves your device. Without your tap, Verba sees nothing of the screen
+  and doesn't read what you type.
 - **Foreground service for screen capture**, only for the "Read screen"
   tile: after Android asked you, it runs while one picture of the screen is
   taken, then stops. The picture stays in memory, is never saved and never
@@ -141,6 +158,7 @@ tools).
 
 ```
 ./gradlew assembleDebug               # debug APK, installs next to the release as "Verba Debug"
+./gradlew assemblePreview             # like the release, but installs next to it as "Verba Test"
 ./gradlew testDebugUnitTest           # unit tests
 ./gradlew connectedDebugAndroidTest   # instrumented tests on a device or emulator
 ./gradlew lintDebug                   # Android lint

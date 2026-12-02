@@ -217,6 +217,8 @@
     <string name="settings_ocr_delete_body">Text recognition will ask to download them again.</string>
     <string name="settings_ocr_tile">Read the screen</string>
     <string name="settings_ocr_tile_summary">Add the “Read screen” tile to Quick Settings: it captures the screen once – Android asks each time – and shows its text, e.g. in a manga.</string>
+    <string name="settings_ocr_tile_added">The tile is there: swipe down from the top of the screen and tap “%1$s”.</string>
+    <string name="settings_ocr_tile_not_added">The tile wasn’t added. You can add “%1$s” yourself when you edit the Quick Settings.</string>
     <string name="tile_read_screen">Read screen</string>
     <string name="capture_channel">Screen capture</string>
     <string name="capture_notification">Reading the screen…</string>
@@ -251,4 +253,26 @@
     <string name="widget_preview_word" translatable="false">linger</string>
     <string name="widget_preview_translation">to stay longer than expected</string>
     <string name="widget_preview_sentence" translatable="false">The smell of coffee lingered in the hallway.</string>
+
+    <!-- Lookup over other apps -->
+    <string name="lookup_service_label">Verba lookup</string>
+    <string name="lookup_service_summary">A button over other apps: tap a word on the screen to translate it</string>
+    <string name="lookup_service_description">Shows a small button over other apps. When you tap it, Verba takes a picture of the screen and finds the text on it, so you can tap a word – in a manga, a game, any app – and see its translation.\n\nThe picture stays in memory and is gone when you close the lookup. Without your tap, Verba sees nothing of the screen and doesn’t read what you type.</string>
+    <string name="settings_section_lookup">Look up in any app</string>
+    <string name="settings_lookup">Lookup button</string>
+    <string name="settings_lookup_on">On – the button floats over other apps</string>
+    <string name="settings_lookup_off">Off – tap to turn it on</string>
+    <string name="settings_lookup_steps">A button over other apps: tap it, then a word on the screen, and see the translation right there.\n\nAndroid wants you to turn this on yourself:\n1. Open the accessibility settings\n2. Choose “%1$s” (often under “Downloaded apps”)\n3. Turn it on</string>
+    <string name="settings_lookup_restricted">Is the switch grayed out? Open the app info, tap the three dots at the top right, choose “Allow restricted settings”, then try again.</string>
+    <string name="settings_lookup_open">Open settings</string>
+    <string name="settings_lookup_app_info">App info</string>
+    <string name="overlay_button">Look up a word on the screen</string>
+    <string name="overlay_searching">Looking for text…</string>
+    <string name="overlay_hint">Tap a word or circle several</string>
+    <string name="overlay_nothing_found">No text found on the screen</string>
+    <string name="overlay_failed">Text recognition didn’t work</string>
+    <string name="overlay_not_found">Not in the dictionary.</string>
+    <string name="overlay_more">More</string>
+    <string name="overlay_saved">Saved</string>
+    <string name="overlay_add_sentence">Add sentence</string>
 </resources>

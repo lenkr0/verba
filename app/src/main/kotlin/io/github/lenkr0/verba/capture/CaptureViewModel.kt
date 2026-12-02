@@ -107,7 +107,16 @@ class CaptureViewModel(
         if (state.hasWord) {
             following = state.wordForm
             lookUp()
+        } else {
+            request.wordAt?.let(::chooseWordAt)
         }
+    }
+
+    private fun chooseWordAt(offset: Int) {
+        val index = state.sentences.indexOfLast { it.start <= offset }
+        val sentence = state.sentences.getOrNull(index) ?: return
+        val token = sentence.tokens.indexOfFirst { offset - sentence.start in it.start..<it.end }
+        chooseWord(index, token)
     }
 
     private fun initialState(): CaptureUiState {

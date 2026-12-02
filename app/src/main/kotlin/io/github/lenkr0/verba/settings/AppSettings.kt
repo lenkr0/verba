@@ -12,6 +12,18 @@ enum class ThemeMode(val storageKey: String) {
     }
 }
 
+/** A place at the screen edge; [height] runs from 0 (top) to 1 (bottom). */
+data class ButtonPlace(val right: Boolean = true, val height: Float = 0.6f) {
+    fun toStorage() = "${if (right) "right" else "left"},$height"
+
+    companion object {
+        fun fromStorage(value: String?): ButtonPlace {
+            val (side, height) = value?.split(',')?.takeIf { it.size == 2 } ?: return ButtonPlace()
+            return ButtonPlace(side != "left", height.toFloatOrNull()?.coerceIn(0f, 1f) ?: return ButtonPlace())
+        }
+    }
+}
+
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.System,
     val eInkMode: Boolean = false,
@@ -25,6 +37,8 @@ data class AppSettings(
     val newPerDay: Int = DEFAULT_NEW_PER_DAY,
     /** Reviews of learned words per day; the rest wait for the next day. */
     val reviewsPerDay: Int = DEFAULT_REVIEWS_PER_DAY,
+    /** Where the floating lookup button rests. */
+    val lookupButton: ButtonPlace = ButtonPlace(),
 ) {
     fun shouldSuggestEInk(isEInkDevice: Boolean): Boolean = isEInkDevice && !eInkMode && !eInkPromptAnswered
 

@@ -110,6 +110,17 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
         }
+        // As fast and small as a release, but installs next to it: to try things
+        // out on a device without publishing them
+        create("preview") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".preview"
+            versionNameSuffix = "-preview"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            // For trying the minified app on an emulator
+            if (providers.gradleProperty("verba.emulator").isPresent) ndk { abiFilters += "x86_64" }
+        }
     }
 
     compileOptions {
