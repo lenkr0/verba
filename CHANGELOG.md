@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.9.2] – 2026-12-03
+
+### Added
+
+- **Verba tells you when the lookup button was stopped.** Some devices end
+  apps in the background for good; Android then leaves the button off although
+  its switch says "on", and an app can't restart it by itself. Verba now shows
+  this on its start page and how to get the button back.
+- Settings → Button disappears? lists what can help against it, on Xiaomi,
+  Redmi and Poco with a shortcut to the autostart page.
+
+### Changed
+
+- **New icon:** a "V" as in books, white on black with a full stop in amber.
+- **The lookup button shows the same mark** and follows the theme: white in
+  the light theme, black in the dark one, pure black and white in E-ink mode.
+
 ## [0.9.1] – 2026-12-03
 
 ### Fixed
