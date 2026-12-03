@@ -83,6 +83,7 @@ object HomeTags {
     const val SEARCH_FIELD = "home_search_field"
     const val START_REVIEW = "home_start_review"
     const val OPEN_IMAGE = "home_open_image"
+    const val FIX_LOOKUP = "home_fix_lookup"
     fun status(status: LearningStatus) = "home_status_${status.name.lowercase()}"
     fun entry(id: String) = "home_entry_$id"
 }
@@ -96,6 +97,8 @@ data class HomeState(
     val pendingDeletion: PendingDeletion? = null,
     /** Null while loading. */
     val review: ReviewCounts? = null,
+    /** The button over other apps is turned on but the device has ended it. */
+    val lookupStopped: Boolean = false,
 )
 
 class HomeActions(
@@ -106,6 +109,7 @@ class HomeActions(
     val onToggleSource: (String) -> Unit = {},
     val onToggleStatus: (LearningStatus) -> Unit = {},
     val onStartReview: () -> Unit = {},
+    val onFixLookup: () -> Unit = {},
     val onOpenImage: () -> Unit = {},
     val onUndo: (PendingDeletion) -> Unit = {},
     val onUndoDismissed: () -> Unit = {},
@@ -159,8 +163,12 @@ fun HomeScreen(state: HomeState, actions: HomeActions) {
         val filtering = state.filter != ListFilter()
         when {
             state.entries == null -> Box(Modifier.padding(padding))
-            state.entries.isEmpty() && !filtering -> EmptyState(Modifier.padding(padding))
+            state.entries.isEmpty() && !filtering -> Column(Modifier.padding(padding)) {
+                if (state.lookupStopped) LookupBanner(actions.onFixLookup)
+                EmptyState()
+            }
             else -> Column(Modifier.padding(padding)) {
+                if (state.lookupStopped && !filtering) LookupBanner(actions.onFixLookup)
                 if (!filtering) state.review?.let { ReviewBanner(it, actions.onStartReview) }
                 Filters(state, actions)
                 if (state.entries.isEmpty()) {
@@ -207,6 +215,29 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, onClose: () -> U
             }
         },
     )
+}
+
+/** The button over other apps is gone, with the way to get it back. */
+@Composable
+private fun LookupBanner(onFix: () -> Unit) {
+    VerbaCard(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp)) {
+        Row(
+            Modifier.padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.lookup_stopped_title), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.lookup_stopped_summary),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Button(onClick = onFix, modifier = Modifier.testTag(HomeTags.FIX_LOOKUP)) {
+                Text(stringResource(R.string.lookup_stopped_fix))
+            }
+        }
+    }
 }
 
 /** What is due today, with the way into the review. */

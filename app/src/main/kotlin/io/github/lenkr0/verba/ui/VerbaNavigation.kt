@@ -11,6 +11,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,6 +31,9 @@ import androidx.navigation3.ui.defaultTransitionSpec
 import io.github.lenkr0.verba.AppContainer
 import io.github.lenkr0.verba.language.Languages
 import io.github.lenkr0.verba.ocr.OcrActivity
+import io.github.lenkr0.verba.overlay.LookupHelpDialog
+import io.github.lenkr0.verba.overlay.LookupState
+import io.github.lenkr0.verba.overlay.rememberLookupState
 import io.github.lenkr0.verba.ui.entry.EntryScreen
 import io.github.lenkr0.verba.ui.entry.EntryViewModel
 import io.github.lenkr0.verba.ui.home.HomeActions
@@ -111,8 +117,11 @@ fun VerbaNavigation(container: AppContainer, start: StartScreen = StartScreen.Ho
                 val sources by viewModel.sources.collectAsStateWithLifecycle()
                 val pending by viewModel.pendingDeletion.collectAsStateWithLifecycle()
                 val review by viewModel.reviewCounts.collectAsStateWithLifecycle()
+                val lookup = rememberLookupState()
+                var lookupHelp by rememberSaveable { mutableStateOf(false) }
+                if (lookupHelp) LookupHelpDialog(stopped = lookup == LookupState.Stopped, onDismiss = { lookupHelp = false })
                 HomeScreen(
-                    HomeState(entries, filter, languages, sources, pending, review),
+                    HomeState(entries, filter, languages, sources, pending, review, lookup == LookupState.Stopped),
                     HomeActions(
                         onOpenSettings = { backStack.add(SettingsRoute) },
                         onOpenEntry = { backStack.add(EntryRoute(it)) },
@@ -121,6 +130,7 @@ fun VerbaNavigation(container: AppContainer, start: StartScreen = StartScreen.Ho
                         onToggleSource = viewModel::toggleSource,
                         onToggleStatus = viewModel::toggleStatus,
                         onStartReview = { backStack.add(ReviewRoute) },
+                        onFixLookup = { lookupHelp = true },
                         onOpenImage = {
                             pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                         },

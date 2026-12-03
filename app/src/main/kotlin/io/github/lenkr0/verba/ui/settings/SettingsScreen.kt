@@ -4,7 +4,6 @@ import android.app.StatusBarManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.graphics.drawable.Icon as SystemIcon
-import android.provider.Settings
 import android.text.format.Formatter
 import android.content.Context
 import android.content.Intent
@@ -48,7 +47,11 @@ import io.github.lenkr0.verba.backup.Transfers
 import io.github.lenkr0.verba.ocr.OcrModels
 import java.time.LocalDate
 import io.github.lenkr0.verba.ocr.ReadScreenTileService
-import io.github.lenkr0.verba.overlay.LookupService
+import io.github.lenkr0.verba.overlay.LookupHelpDialog
+import io.github.lenkr0.verba.overlay.LookupState
+import io.github.lenkr0.verba.overlay.openAccessibilitySettings
+import io.github.lenkr0.verba.overlay.openAppInfo
+import io.github.lenkr0.verba.overlay.rememberLookupState
 import io.github.lenkr0.verba.settings.AppLanguage
 import io.github.lenkr0.verba.settings.AppSettings
 import io.github.lenkr0.verba.settings.SettingsRepository
@@ -84,7 +87,8 @@ fun SettingsScreen(
     var editLimit by rememberSaveable { mutableStateOf<Limit?>(null) }
     var confirmDeleteModels by rememberSaveable { mutableStateOf(false) }
     var explainLookup by rememberSaveable { mutableStateOf(false) }
-    val lookupOn by LookupService.running.collectAsStateWithLifecycle()
+    var lookupHelp by rememberSaveable { mutableStateOf(false) }
+    val lookup = rememberLookupState()
     val modelsInstalled by ocrModels.installed.collectAsStateWithLifecycle()
     val modelProgress by ocrModels.progress.collectAsStateWithLifecycle()
     val modelSize = remember { Formatter.formatShortFileSize(context, OcrModels.PACK.size) }
@@ -159,8 +163,25 @@ fun SettingsScreen(
             SectionHeader(stringResource(R.string.settings_section_lookup))
             ClickRow(
                 title = stringResource(R.string.settings_lookup),
-                summary = stringResource(if (lookupOn) R.string.settings_lookup_on else R.string.settings_lookup_off),
-                onClick = { if (lookupOn) openAccessibilitySettings(context) else explainLookup = true },
+                summary = stringResource(
+                    when (lookup) {
+                        LookupState.On -> R.string.settings_lookup_on
+                        LookupState.Off -> R.string.settings_lookup_off
+                        LookupState.Stopped -> R.string.settings_lookup_stopped
+                    },
+                ),
+                onClick = {
+                    when (lookup) {
+                        LookupState.On -> openAccessibilitySettings(context)
+                        LookupState.Off -> explainLookup = true
+                        LookupState.Stopped -> lookupHelp = true
+                    }
+                },
+            )
+            ClickRow(
+                title = stringResource(R.string.lookup_help_title),
+                summary = stringResource(R.string.lookup_help_summary),
+                onClick = { lookupHelp = true },
             )
 
             SectionHeader(stringResource(R.string.settings_section_ocr))
@@ -274,6 +295,8 @@ fun SettingsScreen(
         )
     }
 
+    if (lookupHelp) LookupHelpDialog(stopped = lookup == LookupState.Stopped, onDismiss = { lookupHelp = false })
+
     if (confirmDeleteModels) {
         VerbaAlertDialog(
             onDismissRequest = { confirmDeleteModels = false },
@@ -312,12 +335,6 @@ fun SettingsScreen(
         )
     }
 }
-
-private fun openAccessibilitySettings(context: Context) =
-    context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-
-private fun openAppInfo(context: Context) =
-    context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()))
 
 private enum class Limit(@StringRes val title: Int, @StringRes val hint: Int) {
     New(R.string.settings_new_per_day, R.string.settings_new_per_day_hint),

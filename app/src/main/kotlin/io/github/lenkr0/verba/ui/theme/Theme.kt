@@ -1,5 +1,6 @@
 package io.github.lenkr0.verba.ui.theme
 
+import android.content.res.Configuration
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -18,6 +19,13 @@ val LocalEInkMode = staticCompositionLocalOf { false }
 @Composable
 fun isDarkTheme(mode: ThemeMode): Boolean = when (mode) {
     ThemeMode.System -> isSystemInDarkTheme()
+    ThemeMode.Light -> false
+    ThemeMode.Dark -> true
+}
+
+/** The same outside Compose. */
+fun isDarkTheme(mode: ThemeMode, configuration: Configuration): Boolean = when (mode) {
+    ThemeMode.System -> configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     ThemeMode.Light -> false
     ThemeMode.Dark -> true
 }

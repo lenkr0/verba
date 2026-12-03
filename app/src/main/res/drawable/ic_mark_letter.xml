@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The letter of the app icon, for the lookup button; tinted in code. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp"
+    android:height="28dp"
+    android:viewportWidth="60"
+    android:viewportHeight="60">
+    <group
+        android:translateX="-24.25"
+        android:translateY="-24.8">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M24.5,32.6 L51.5,32.6 L51.5,34.2 Q46.2,34.6 47.2,37.2 L59,64.6 L70.2,37.6 Q71.4,34.6 65,34.2 L65,32.6 L84,32.6 L84,34.2 Q76.6,34.6 74.6,38.8 L57.4,77 L54.4,77 L35.6,37.8 Q33.8,34.6 24.5,34.2 Z" />
+    </group>
+</vector>
