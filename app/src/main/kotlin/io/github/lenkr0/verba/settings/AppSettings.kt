@@ -12,6 +12,22 @@ enum class ThemeMode(val storageKey: String) {
     }
 }
 
+/** Where the lookup button shows. */
+enum class LookupWhere(val storageKey: String) {
+    Everywhere("everywhere"),
+
+    /** Not on the home screen. */
+    Apps("apps"),
+
+    /** Only in [AppSettings.lookupApps]. */
+    Chosen("chosen"),
+    ;
+
+    companion object {
+        fun fromStorage(value: String?): LookupWhere = entries.firstOrNull { it.storageKey == value } ?: Everywhere
+    }
+}
+
 /** A place at the screen edge; [height] runs from 0 (top) to 1 (bottom). */
 data class ButtonPlace(val right: Boolean = true, val height: Float = 0.6f) {
     fun toStorage() = "${if (right) "right" else "left"},$height"
@@ -39,6 +55,9 @@ data class AppSettings(
     val reviewsPerDay: Int = DEFAULT_REVIEWS_PER_DAY,
     /** Where the floating lookup button rests. */
     val lookupButton: ButtonPlace = ButtonPlace(),
+    val lookupWhere: LookupWhere = LookupWhere.Everywhere,
+    /** Package names. */
+    val lookupApps: Set<String> = emptySet(),
 ) {
     fun shouldSuggestEInk(isEInkDevice: Boolean): Boolean = isEInkDevice && !eInkMode && !eInkPromptAnswered
 

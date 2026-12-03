@@ -76,6 +76,7 @@ fun SettingsScreen(
     transfers: Transfers,
     suggestedTargets: List<String>,
     onOpenDictionaries: () -> Unit,
+    onOpenLookupApps: () -> Unit,
     onBack: () -> Unit,
 ) {
     val settings by repository.settings.collectAsStateWithLifecycle()
@@ -177,6 +178,11 @@ fun SettingsScreen(
                         LookupState.Stopped -> lookupHelp = true
                     }
                 },
+            )
+            ClickRow(
+                title = stringResource(R.string.lookup_where_title),
+                summary = lookupWhereSummary(settings),
+                onClick = onOpenLookupApps,
             )
             ClickRow(
                 title = stringResource(R.string.lookup_help_title),

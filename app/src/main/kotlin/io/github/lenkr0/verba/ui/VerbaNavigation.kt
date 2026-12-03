@@ -43,6 +43,7 @@ import io.github.lenkr0.verba.ui.home.HomeViewModel
 import io.github.lenkr0.verba.ui.review.ReviewScreen
 import io.github.lenkr0.verba.ui.review.ReviewViewModel
 import io.github.lenkr0.verba.ui.settings.DictionariesScreen
+import io.github.lenkr0.verba.ui.settings.LookupAppsScreen
 import io.github.lenkr0.verba.ui.settings.SettingsScreen
 import io.github.lenkr0.verba.ui.theme.LocalEInkMode
 import kotlinx.serialization.Serializable
@@ -55,6 +56,9 @@ data object SettingsRoute : NavKey
 
 @Serializable
 data object DictionariesRoute : NavKey
+
+@Serializable
+data object LookupAppsRoute : NavKey
 
 @Serializable
 data class EntryRoute(val id: String) : NavKey
@@ -176,8 +180,12 @@ fun VerbaNavigation(container: AppContainer, start: StartScreen = StartScreen.Ho
                     transfers = container.transfers,
                     suggestedTargets = (installed.map { it.targetLanguage } + Languages.defaultTarget() + "en").distinct(),
                     onOpenDictionaries = { backStack.add(DictionariesRoute) },
+                    onOpenLookupApps = { backStack.add(LookupAppsRoute) },
                     onBack = { backStack.removeLastOrNull() },
                 )
+            }
+            entry<LookupAppsRoute> {
+                LookupAppsScreen(repository = container.settings, onBack = { backStack.removeLastOrNull() })
             }
             entry<DictionariesRoute> {
                 val settings by container.settings.settings.collectAsStateWithLifecycle()

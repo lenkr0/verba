@@ -117,8 +117,9 @@ still counts for the evening.
   else.
 - **Accessibility service**, only if you turn on the lookup button. It takes a
   picture of the screen when you tap the button, draws the button and the
-  card, and is told which app is in front (to close the card when you leave
-  the app and to note where a word came from). The picture shows everything
+  card, and is told which app is in front (to show the button only where you
+  want it, to close the card when you leave the app and to note where a word
+  came from). The picture shows everything
   that is on the screen at that moment; it stays in memory, is never saved and
   never leaves your device. Without your tap, Verba sees nothing of the screen
   and doesn't read what you type.
