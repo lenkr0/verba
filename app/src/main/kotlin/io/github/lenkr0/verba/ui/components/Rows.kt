@@ -3,6 +3,7 @@ package io.github.lenkr0.verba.ui.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -18,7 +19,7 @@ import androidx.compose.ui.semantics.Role
 import io.github.lenkr0.verba.R
 
 // Rows use the plain ListItem plus explicit selectable/toggleable modifiers, so
-// TalkBack announces them as radio button or switch. They are transparent so
+// TalkBack announces them as radio button, checkbox or switch. They are transparent so
 // they blend into dialogs as well as into screens.
 
 @Composable
@@ -43,6 +44,16 @@ fun SwitchRow(title: String, summary: String, checked: Boolean, onCheckedChange:
         modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
         supportingContent = { Text(summary) },
         trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+    ) { Text(title) }
+}
+
+@Composable
+fun CheckRow(title: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, leading: @Composable () -> Unit) {
+    ListItem(
+        colors = rowColors(),
+        modifier = Modifier.toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange),
+        leadingContent = leading,
+        trailingContent = { Checkbox(checked = checked, onCheckedChange = null) },
     ) { Text(title) }
 }
 

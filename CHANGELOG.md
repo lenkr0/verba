@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.3] – 2026-12-03
+
+### Added
+
+- **Choose where the lookup button shows:** everywhere, in all apps but not on
+  the home screen, or only in the apps you pick (Settings → Where the button
+  shows). When Verba can't tell which app is open, the button shows.
+
 ## [0.9.2] – 2026-12-03
 
 ### Added

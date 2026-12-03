@@ -10,8 +10,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
 
-    <!-- To tell the home screen from other apps and to name the app a word
-         came from -->
+    <!-- To tell the home screen from other apps, to let the user choose the
+         apps with the lookup button and to name the app a word came from -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />

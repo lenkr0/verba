@@ -42,6 +42,23 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun appsWithTheLookupButtonAreStored() {
+        val store = InMemoryStore()
+        SettingsRepository(store).apply {
+            setLookupWhere(LookupWhere.Chosen)
+            setLookupApp("app.mihon", true)
+            setLookupApp("com.brave.browser", true)
+            setLookupApp("app.mihon", false)
+        }
+        val reloaded = SettingsRepository(store).settings.value
+        assertEquals(LookupWhere.Chosen, reloaded.lookupWhere)
+        assertEquals(setOf("com.brave.browser"), reloaded.lookupApps)
+        SettingsRepository(store).setLookupApp("com.brave.browser", false)
+        assertEquals(emptySet<String>(), SettingsRepository(store).settings.value.lookupApps)
+        assertEquals(LookupWhere.Everywhere, LookupWhere.fromStorage("somewhere"))
+    }
+
+    @Test
     fun unknownStoredThemeFallsBackToSystem() {
         assertEquals(ThemeMode.System, ThemeMode.fromStorage("sepia"))
         assertEquals(ThemeMode.System, ThemeMode.fromStorage(null))

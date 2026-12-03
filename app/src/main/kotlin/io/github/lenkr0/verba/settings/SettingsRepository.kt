@@ -51,6 +51,13 @@ class SettingsRepository(
 
     fun setLookupButton(place: ButtonPlace) = save(KEY_LOOKUP_BUTTON to place.toStorage())
 
+    fun setLookupWhere(where: LookupWhere) = save(KEY_LOOKUP_WHERE to where.storageKey)
+
+    fun setLookupApp(packageName: String, shown: Boolean) {
+        val apps = state.value.lookupApps
+        save(KEY_LOOKUP_APPS to (if (shown) apps + packageName else apps - packageName).joinToString(","))
+    }
+
     /** Moves [language] to the front of the recent languages (keeps at most [MAX_RECENT]). */
     fun noteLanguageUsed(language: String) {
         val recent = (listOf(language) + state.value.recentLanguages.filter { it != language }).take(MAX_RECENT)
@@ -71,6 +78,8 @@ class SettingsRepository(
         newPerDay = store.string(KEY_NEW_PER_DAY)?.toIntOrNull() ?: AppSettings.DEFAULT_NEW_PER_DAY,
         reviewsPerDay = store.string(KEY_REVIEWS_PER_DAY)?.toIntOrNull() ?: AppSettings.DEFAULT_REVIEWS_PER_DAY,
         lookupButton = ButtonPlace.fromStorage(store.string(KEY_LOOKUP_BUTTON)),
+        lookupWhere = LookupWhere.fromStorage(store.string(KEY_LOOKUP_WHERE)),
+        lookupApps = store.string(KEY_LOOKUP_APPS)?.split(',')?.filter { it.isNotBlank() }?.toSet().orEmpty(),
     )
 
     private companion object {
@@ -82,6 +91,8 @@ class SettingsRepository(
         const val KEY_NEW_PER_DAY = "new_per_day"
         const val KEY_REVIEWS_PER_DAY = "reviews_per_day"
         const val KEY_LOOKUP_BUTTON = "lookup_button"
+        const val KEY_LOOKUP_WHERE = "lookup_where"
+        const val KEY_LOOKUP_APPS = "lookup_apps"
         const val MAX_RECENT = 5
     }
 }

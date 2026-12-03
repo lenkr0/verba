@@ -263,6 +263,19 @@
     <string name="lookup_stopped_summary">Dein Gerät hat Verba im Hintergrund beendet</string>
     <string name="lookup_stopped_fix">Beheben</string>
     <string name="lookup_stopped_steps">Dein Gerät hat Verba im Hintergrund beendet. Der Schalter steht noch auf „An“, aber der Knopf läuft nicht mehr.\n\nSo kommt er zurück:\n1. Öffne die Bedienungshilfen\n2. Wähle „%1$s“\n3. Schalte es aus und wieder ein</string>
+    <string name="lookup_where_title">Wo der Knopf erscheint</string>
+    <string name="lookup_where_everywhere">Überall</string>
+    <string name="lookup_where_apps">In allen Apps, nicht auf dem Startbildschirm</string>
+    <string name="lookup_where_chosen">Nur in bestimmten Apps</string>
+    <string name="lookup_where_section">In diesen Apps zeigen</string>
+    <string name="lookup_where_search">Apps suchen</string>
+    <string name="lookup_where_none">Noch keine App gewählt – der Knopf ist nicht zu sehen</string>
+    <string name="lookup_where_only">Nur in %1$s</string>
+    <plurals name="lookup_where_count">
+        <item quantity="one">Nur in %d App</item>
+        <item quantity="other">Nur in %d Apps</item>
+    </plurals>
+    <string name="lookup_where_note">Verba erkennt nicht immer, welche App offen ist, zum Beispiel nach der Liste der letzten Apps. Dann ist der Knopf zu sehen.</string>
     <string name="lookup_help_title">Knopf verschwindet?</string>
     <string name="lookup_help_summary">Manche Geräte beenden Verba im Hintergrund</string>
     <string name="lookup_help_body">Manche Geräte beenden Apps im Hintergrund, zum Beispiel wenn du sie wegwischst. Dann bleibt der Knopf weg, bis du ihn aus- und wieder einschaltest.</string>

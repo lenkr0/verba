@@ -3,6 +3,7 @@ package io.github.lenkr0.verba.overlay
 import android.accessibilityservice.AccessibilityService
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -62,8 +63,7 @@ class LookupService : AccessibilityService() {
     private var overlay: LookupOverlay? = null
     private var lookup: Job? = null
 
-    /** The app in front, or the last one while the home screen is. */
-    private var foregroundApp: String? = null
+    private val front = FrontWatcher(SystemClock::elapsedRealtime)
     private var launchers = emptySet<String>()
     private var locked = false
     private var unlocking: Job? = null
@@ -84,7 +84,11 @@ class LookupService : AccessibilityService() {
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
-                HOME_OR_RECENTS -> closeOverlay()
+                HOME_OR_RECENTS -> {
+                    if (intent.getStringExtra("reason") == HOME_KEY) front.homeKey() else front.recentsKey()
+                    closeOverlay()
+                    updateButton()
+                }
                 Intent.ACTION_SCREEN_OFF -> {
                     unlocking?.cancel()
                     locked = true
@@ -138,6 +142,9 @@ class LookupService : AccessibilityService() {
         scope.launch {
             container.settings.settings.distinctUntilChangedBy { it.eInkMode to it.themeMode }.collect { s -> button?.let { style(it, s) } }
         }
+        scope.launch {
+            container.settings.settings.distinctUntilChangedBy { it.lookupWhere to it.lookupApps }.collect { updateButton() }
+        }
         scope.launch { LookupOverlay.warmUp(this@LookupService, windows) }
         // Loading the networks takes a moment: do it before the first tap
         scope.launch {
@@ -154,11 +161,13 @@ class LookupService : AccessibilityService() {
         val app = event.packageName?.toString() ?: return
         // Windows over the app, not another app
         if (app == packageName || app in SYSTEM || app == keyboard()) return
+        val activity = isActivity(app, event.className?.toString().orEmpty())
         if (app in launchers) {
+            front.launcherWindow(activity)
             closeOverlay()
-        } else if (app != foregroundApp) {
-            foregroundApp = app
-            closeOverlay()
+        } else if (activity || app in container.settings.settings.value.lookupApps) {
+            if (app != front.app) closeOverlay()
+            front.appWindow(app)
         }
         updateButton()
     }
@@ -200,10 +209,9 @@ class LookupService : AccessibilityService() {
     }
 
     private fun updateButton() {
-        // Not depending on the app in front: the events about it come late or out of
-        // order (the home screen reports itself after the app opened from Recents),
-        // and the button would stay hidden in that app
-        val visible = !locked && !verbaVisible && overlay == null && lookup?.isActive != true
+        val settings = container.settings.settings.value
+        val visible = !locked && !verbaVisible && overlay == null && lookup?.isActive != true &&
+            settings.lookupWhere.shows(front.inFront, settings.lookupApps)
         if (visible) button?.show() else button?.hide()
     }
 
@@ -218,7 +226,7 @@ class LookupService : AccessibilityService() {
             if (shot == null) {
                 Toast.makeText(this@LookupService, R.string.capture_failed, Toast.LENGTH_SHORT).show()
             } else {
-                val app = foregroundApp
+                val app = front.app
                 val opened = LookupOverlay(this@LookupService, windows, container, engine, shot, app, app?.let(::appLabel), ::closeOverlay)
                 if (opened.show()) overlay = opened
                 if (BuildConfig.BUILD_TYPE != "release") Log.d(LookupSession.TAG, "overlay shown after ${SystemClock.elapsedRealtime() - start} ms")
@@ -269,6 +277,15 @@ class LookupService : AccessibilityService() {
         )
     }
 
+    /** Not a popup, a toast or the like, which may belong to an app behind the one in front. */
+    private fun isActivity(app: String, className: String): Boolean = try {
+        packageManager.getActivityInfo(ComponentName(app, className), PackageManager.ComponentInfoFlags.of(0))
+        true
+    } catch (_: PackageManager.NameNotFoundException) {
+        // Apps without an icon on the home screen are invisible to Verba
+        !className.startsWith("android") && appLabel(app) == null
+    }
+
     private fun homeApps(): Set<String> =
         packageManager.queryIntentActivities(
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
@@ -298,6 +315,7 @@ class LookupService : AccessibilityService() {
         /** Deprecated for sending only; the system sends it when Home or Recents is pressed. */
         @Suppress("DEPRECATION")
         private const val HOME_OR_RECENTS = Intent.ACTION_CLOSE_SYSTEM_DIALOGS
+        private const val HOME_KEY = "homekey"
 
         /** Until the button is gone from the screen. */
         private const val SETTLE_MS = 60L
