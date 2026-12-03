@@ -36,9 +36,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 /** The screen as it was: [picture] to show, [image] to read (with pixels in memory). */
@@ -51,7 +53,7 @@ internal class Screenshot(val picture: Bitmap, val image: Bitmap)
  * read window contents; the only events it gets say which app is in front.
  */
 class LookupService : AccessibilityService() {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var container: AppContainer
     private lateinit var windows: WindowManager
     private lateinit var engine: OcrEngine
@@ -59,9 +61,11 @@ class LookupService : AccessibilityService() {
     private var overlay: LookupOverlay? = null
     private var lookup: Job? = null
 
+    /** The app in front, or the last one while the home screen is. */
     private var foregroundApp: String? = null
     private var launchers = emptySet<String>()
     private var locked = false
+    private var unlocking: Job? = null
     private var verbaVisible = false
 
     /** Verba itself doesn't need the button. */
@@ -72,21 +76,48 @@ class LookupService : AccessibilityService() {
         }
     }
 
-    /** Overlays of accessibility services show on the lock screen, too – the button doesn't belong there. */
+    /**
+     * Overlays of accessibility services show on the lock screen, too – the button
+     * doesn't belong there. And on the home screen, Home changes no window.
+     */
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            locked = intent.action == Intent.ACTION_SCREEN_OFF || getSystemService(KeyguardManager::class.java).isKeyguardLocked
-            if (intent.action == Intent.ACTION_SCREEN_OFF) closeOverlay()
-            updateButton()
+            when (intent.action) {
+                HOME_OR_RECENTS -> closeOverlay()
+                Intent.ACTION_SCREEN_OFF -> {
+                    unlocking?.cancel()
+                    locked = true
+                    closeOverlay()
+                    updateButton()
+                }
+                else -> {
+                    unlocking?.cancel()
+                    unlocking = scope.launch { waitForUnlock() }
+                }
+            }
         }
+    }
+
+    /** Not every device reports unlocking (in time), so look until it is done. */
+    private suspend fun waitForUnlock() {
+        val keyguard = getSystemService(KeyguardManager::class.java)
+        while (keyguard.isKeyguardLocked) delay(UNLOCK_CHECK_MS)
+        locked = false
+        updateButton()
     }
 
     override fun onServiceConnected() {
         if (button != null) return
+        // Android may connect the same service again after turning it off
+        if (!scope.isActive) scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         container = appContainer
         windows = getSystemService(WindowManager::class.java)
         engine = OcrEngine(container.ocrModels)
         launchers = homeApps()
+        // What happened before, or while the service was off, no longer counts
+        verbaVisible = false
+        locked = getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        if (locked) unlocking = scope.launch { waitForUnlock() }
         button = FloatingButton(this, windows, ::lookUp, container.settings::setLookupButton).also { b ->
             b.style(container.settings.settings.value.eInkMode)
             b.moveTo(container.settings.settings.value.lookupButton)
@@ -99,6 +130,7 @@ class LookupService : AccessibilityService() {
                 addAction(Intent.ACTION_SCREEN_OFF)
                 addAction(Intent.ACTION_SCREEN_ON)
                 addAction(Intent.ACTION_USER_PRESENT)
+                addAction(HOME_OR_RECENTS)
             },
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
@@ -121,9 +153,12 @@ class LookupService : AccessibilityService() {
         val app = event.packageName?.toString() ?: return
         // Windows over the app, not another app
         if (app == packageName || app in SYSTEM || app == keyboard()) return
-        if (app == foregroundApp) return
-        foregroundApp = app
-        closeOverlay()
+        if (app in launchers) {
+            closeOverlay()
+        } else if (app != foregroundApp) {
+            foregroundApp = app
+            closeOverlay()
+        }
         updateButton()
     }
 
@@ -159,7 +194,10 @@ class LookupService : AccessibilityService() {
     }
 
     private fun updateButton() {
-        val visible = !locked && !verbaVisible && overlay == null && lookup?.isActive != true && foregroundApp !in launchers
+        // Not depending on the app in front: the events about it come late or out of
+        // order (the home screen reports itself after the app opened from Recents),
+        // and the button would stay hidden in that app
+        val visible = !locked && !verbaVisible && overlay == null && lookup?.isActive != true
         if (visible) button?.show() else button?.hide()
     }
 
@@ -175,8 +213,8 @@ class LookupService : AccessibilityService() {
                 Toast.makeText(this@LookupService, R.string.capture_failed, Toast.LENGTH_SHORT).show()
             } else {
                 val app = foregroundApp
-                overlay = LookupOverlay(this@LookupService, windows, container, engine, shot, app, app?.let(::appLabel), ::closeOverlay)
-                    .also { it.show() }
+                val opened = LookupOverlay(this@LookupService, windows, container, engine, shot, app, app?.let(::appLabel), ::closeOverlay)
+                if (opened.show()) overlay = opened
                 if (BuildConfig.BUILD_TYPE != "release") Log.d(LookupSession.TAG, "overlay shown after ${SystemClock.elapsedRealtime() - start} ms")
             }
         }
@@ -192,7 +230,8 @@ class LookupService : AccessibilityService() {
 
     private suspend fun screenshot(): Screenshot? {
         repeat(SCREENSHOT_ATTEMPTS) {
-            val result = takeScreenshot()
+            // No answer must not keep the button hidden
+            val result = withTimeoutOrNull(SCREENSHOT_TIMEOUT_MS) { takeScreenshot() }
             if (result != null) {
                 return withContext(Dispatchers.Default) {
                     val buffer = result.hardwareBuffer
@@ -250,9 +289,15 @@ class LookupService : AccessibilityService() {
 
         private val SYSTEM = setOf("android", "com.android.systemui")
 
+        /** Deprecated for sending only; the system sends it when Home or Recents is pressed. */
+        @Suppress("DEPRECATION")
+        private const val HOME_OR_RECENTS = Intent.ACTION_CLOSE_SYSTEM_DIALOGS
+
         /** Until the button is gone from the screen. */
         private const val SETTLE_MS = 60L
         private const val SCREENSHOT_ATTEMPTS = 2
         private const val SCREENSHOT_INTERVAL_MS = 350L
+        private const val SCREENSHOT_TIMEOUT_MS = 2_000L
+        private const val UNLOCK_CHECK_MS = 500L
     }
 }

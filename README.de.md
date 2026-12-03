@@ -126,8 +126,8 @@ Abend.
   GitHub, sonst nichts.
 - **Bedienungshilfe**, nur wenn du den Übersetzungsknopf einschaltest. Sie
   macht ein Bild vom Bildschirm, wenn du den Knopf antippst, zeigt Knopf und
-  Karte und erfährt, welche App vorne ist (um den Knopf auf dem
-  Startbildschirm auszublenden und die Herkunft eines Wortes zu notieren).
+  Karte und erfährt, welche App vorne ist (um die Karte beim Verlassen der
+  App zu schließen und die Herkunft eines Wortes zu notieren).
   Das Bild zeigt alles, was in dem Moment auf dem Bildschirm zu sehen ist; es
   bleibt im Arbeitsspeicher, wird nie gespeichert und verlässt dein Gerät
   nie. Ohne deinen Tipp sieht Verba nichts vom Bildschirm und liest keine

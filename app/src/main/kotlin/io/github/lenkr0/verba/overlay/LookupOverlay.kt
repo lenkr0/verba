@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
+import android.util.Log
 import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.KeyEvent
@@ -68,7 +69,8 @@ internal class LookupOverlay(
     /** The navigation bar stays free, so Back, Home and Recents keep working. */
     private val free = metrics.windowInsets.getInsets(WindowInsets.Type.navigationBars())
 
-    fun show() {
+    /** False when Android refused the window. */
+    fun show(): Boolean {
         scope.launch {
             container.ocrModels.installed.first { it }
             session.value = LookupSession(
@@ -98,7 +100,14 @@ internal class LookupOverlay(
             }
         }
         root.addView(view)
-        windows.addView(root, params())
+        return try {
+            windows.addView(root, params())
+            true
+        } catch (e: RuntimeException) {
+            Log.w(LookupSession.TAG, "overlay not shown", e)
+            release()
+            false
+        }
     }
 
     // The picture is placed by screen pixels, which count from the left in every language
@@ -123,10 +132,18 @@ internal class LookupOverlay(
     }
 
     fun close() {
+        release()
+        try {
+            windows.removeViewImmediate(root)
+        } catch (e: IllegalArgumentException) {
+            Log.w(LookupSession.TAG, "overlay was already gone", e)
+        }
+    }
+
+    private fun release() {
         session.value?.close()
         scope.cancel()
         owner.stop()
-        windows.removeViewImmediate(root)
     }
 
     /** The full sheet, with the word chosen: to edit it, pick the book or read the whole entry. */

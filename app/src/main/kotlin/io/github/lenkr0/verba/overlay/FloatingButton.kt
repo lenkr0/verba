@@ -7,6 +7,7 @@ import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
+import android.util.Log
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.ViewConfiguration
@@ -96,14 +97,24 @@ internal class FloatingButton(
 
     fun show() {
         if (attached) return
-        attached = true
-        windows.addView(this, params)
+        // Refused now and then (e.g. while the service is being connected): try again
+        // with the next window change instead of crashing the service
+        try {
+            windows.addView(this, params)
+            attached = true
+        } catch (e: RuntimeException) {
+            Log.w(LookupSession.TAG, "button not shown", e)
+        }
     }
 
     fun hide() {
         if (!attached) return
         attached = false
-        windows.removeViewImmediate(this)
+        try {
+            windows.removeViewImmediate(this)
+        } catch (e: IllegalArgumentException) {
+            Log.w(LookupSession.TAG, "button was already gone", e)
+        }
     }
 
     private fun update() {
