@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.9.1] – 2026-12-03
+
+### Fixed
+
+- **The lookup button no longer disappears when you switch apps.** The home
+  screen sometimes reports itself only after the next app has opened; Verba
+  then thought you were on the home screen and hid the button. The button now
+  stays visible there, too – only the lock screen and Verba itself go without.
+- It also comes back reliably after unlocking, and when Android doesn't answer
+  the request for a screenshot.
+
 ## [0.9.0] – 2026-12-02
 
 ### Look up words in any app
