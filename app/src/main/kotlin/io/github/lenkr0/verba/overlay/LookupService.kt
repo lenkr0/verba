@@ -25,6 +25,8 @@ import io.github.lenkr0.verba.BuildConfig
 import io.github.lenkr0.verba.R
 import io.github.lenkr0.verba.appContainer
 import io.github.lenkr0.verba.ocr.OcrEngine
+import io.github.lenkr0.verba.settings.AppSettings
+import io.github.lenkr0.verba.ui.theme.isDarkTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -34,8 +36,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -119,7 +120,7 @@ class LookupService : AccessibilityService() {
         locked = getSystemService(KeyguardManager::class.java).isKeyguardLocked
         if (locked) unlocking = scope.launch { waitForUnlock() }
         button = FloatingButton(this, windows, ::lookUp, container.settings::setLookupButton).also { b ->
-            b.style(container.settings.settings.value.eInkMode)
+            style(b, container.settings.settings.value)
             b.moveTo(container.settings.settings.value.lookupButton)
         }
         ProcessLifecycleOwner.get().lifecycle.addObserver(verbaObserver)
@@ -135,7 +136,7 @@ class LookupService : AccessibilityService() {
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         scope.launch {
-            container.settings.settings.map { it.eInkMode }.distinctUntilChanged().collect { button?.style(it) }
+            container.settings.settings.distinctUntilChangedBy { it.eInkMode to it.themeMode }.collect { s -> button?.let { style(it, s) } }
         }
         scope.launch { LookupOverlay.warmUp(this@LookupService, windows) }
         // Loading the networks takes a moment: do it before the first tap
@@ -168,8 +169,13 @@ class LookupService : AccessibilityService() {
         super.onConfigurationChanged(newConfig)
         // The frozen picture no longer fits a turned screen
         closeOverlay()
-        button?.moveTo(container.settings.settings.value.lookupButton)
+        val settings = container.settings.settings.value
+        button?.let { style(it, settings, newConfig) }
+        button?.moveTo(settings.lookupButton)
     }
+
+    private fun style(button: FloatingButton, settings: AppSettings, configuration: Configuration = resources.configuration) =
+        button.style(settings.eInkMode, isDarkTheme(settings.themeMode, configuration))
 
     override fun onUnbind(intent: Intent?): Boolean {
         shutDown()

@@ -7,6 +7,7 @@ import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.LayerDrawable
 import android.util.Log
 import android.view.Gravity
 import android.view.MotionEvent
@@ -34,6 +35,10 @@ internal class FloatingButton(
     private var place = ButtonPlace()
     private var attached = false
 
+    // The mark of the app icon
+    private val letter = requireNotNull(context.getDrawable(R.drawable.ic_mark_letter)).mutate()
+    private val dot = requireNotNull(context.getDrawable(R.drawable.ic_mark_dot)).mutate()
+
     private val params = WindowManager.LayoutParams(
         size,
         size,
@@ -55,22 +60,40 @@ internal class FloatingButton(
     private var dragging = false
 
     init {
-        setImageResource(R.drawable.ic_translate)
+        setImageDrawable(LayerDrawable(arrayOf(letter, dot)))
         contentDescription = context.getString(R.string.overlay_button)
         setOnClickListener { onTap() }
     }
 
-    fun style(eInk: Boolean) {
+    /** Black on white or white on black, like the app. */
+    fun style(eInk: Boolean, dark: Boolean) {
+        val ink = when {
+            eInk -> if (dark) Color.WHITE else Color.BLACK
+            else -> if (dark) PAPER else INK
+        }
         val circle = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setColor(if (eInk) Color.WHITE else BACKGROUND)
-            setStroke(((if (eInk) 2f else 1f) * density).roundToInt(), if (eInk) Color.BLACK else BORDER)
+            setColor(
+                when {
+                    eInk -> if (dark) Color.BLACK else Color.WHITE
+                    else -> if (dark) INK else Color.WHITE
+                },
+            )
+            val border = if (dark) BORDER_DARK else BORDER_LIGHT
+            setStroke(((if (eInk) 2f else 1f) * density).roundToInt(), if (eInk) ink else border)
         }
         background = InsetDrawable(circle, (INSET_DP * density).roundToInt())
         // After the background, which brings its own padding
         val padding = (ICON_PADDING_DP * density).roundToInt()
         setPadding(padding, padding, padding, padding)
-        setColorFilter(if (eInk) Color.BLACK else Color.WHITE)
+        letter.setTint(ink)
+        dot.setTint(
+            when {
+                eInk -> ink
+                dark -> MARKER_DARK
+                else -> MARKER_LIGHT
+            },
+        )
         alpha = if (eInk) 1f else RESTING_ALPHA
     }
 
@@ -172,9 +195,15 @@ internal class FloatingButton(
     private companion object {
         const val SIZE_DP = 52f
         const val INSET_DP = 4f
-        const val ICON_PADDING_DP = 14f
-        const val RESTING_ALPHA = 0.7f
-        val BACKGROUND = Color.rgb(0x35, 0x55, 0x7A)
-        val BORDER = Color.argb(0x66, 0xFF, 0xFF, 0xFF)
+        const val ICON_PADDING_DP = 12f
+        const val RESTING_ALPHA = 0.9f
+        val INK = Color.rgb(0x12, 0x13, 0x15)
+        val PAPER = Color.rgb(0xFA, 0xF9, 0xF6)
+        val BORDER_LIGHT = Color.rgb(0xC7, 0xC7, 0xC4)
+        val BORDER_DARK = Color.rgb(0x6A, 0x6C, 0x70)
+
+        /** The amber of marked words. */
+        val MARKER_LIGHT = Color.rgb(0xDB, 0x9E, 0x33)
+        val MARKER_DARK = Color.rgb(0xF0, 0xC0, 0x69)
     }
 }
